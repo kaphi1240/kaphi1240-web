@@ -1776,8 +1776,9 @@ revealEls.forEach(function (el) { observer.observe(el); });
 
 /* ── Medición: clics a WhatsApp ──
    Cada clic a wa.me se registra con su origen (flotante, nav, hero, cafes:<café>, contacto, catalogo).
-   Se envía a la herramienta de analítica que esté cargada (Vercel Web Analytics o GA4); sin ninguna,
-   queda en window.kaphiEventos y como evento del DOM "kaphi:whatsapp" (para verificar en local). */
+   Se guarda en la tabla web_eventos del Supabase de Kaphi (migración 20261213_web_eventos.sql de kaphi-finca-app)
+   y también va a Vercel Web Analytics o GA4 si alguno estuviera cargado. Queda además en window.kaphiEventos
+   y como evento del DOM "kaphi:whatsapp" (para verificar en local). */
 function origenWhatsapp(a) {
   if (a.classList.contains('wa-float')) return 'flotante';
   if (a.href.indexOf('wa.me/c/') !== -1) return 'catalogo';
@@ -1790,6 +1791,23 @@ function origenWhatsapp(a) {
   }
   return id;
 }
+/* Destino: tabla web_eventos del Supabase de Kaphi (solo inserción; clave publicable de Supabase, rol anon, protegida por RLS). */
+var KAPHI_EVENTOS_URL = 'https://jtjtrcfrarpnkezyactf.supabase.co/rest/v1/web_eventos';
+var KAPHI_EVENTOS_KEY = 'sb_publishable_06bZXj57wxg6ODaJ7-XPPA_aaG8yc2e';
+function guardarEvento(origen) {
+  try {
+    fetch(KAPHI_EVENTOS_URL, {
+      method: 'POST',
+      keepalive: true,
+      headers: {
+        'apikey': KAPHI_EVENTOS_KEY,
+        'Content-Type': 'application/json',
+        'Prefer': 'return=minimal'
+      },
+      body: JSON.stringify({ evento: 'whatsapp_click', origen: origen, pagina: location.pathname.slice(0, 200) })
+    }).catch(function () {});
+  } catch (err) { /* nunca frenar el clic */ }
+}
 window.kaphiEventos = window.kaphiEventos || [];
 document.addEventListener('click', function (e) {
   var a = e.target.closest && e.target.closest('a[href*="wa.me/"]');
@@ -1797,6 +1815,7 @@ document.addEventListener('click', function (e) {
   var origen = origenWhatsapp(a);
   window.kaphiEventos.push({ evento: 'whatsapp_click', origen: origen });
   document.dispatchEvent(new CustomEvent('kaphi:whatsapp', { detail: { origen: origen } }));
+  guardarEvento(origen);
   try {
     if (typeof window.va === 'function') window.va('event', { name: 'whatsapp_click', data: { origen: origen } });
     if (typeof window.gtag === 'function') window.gtag('event', 'whatsapp_click', { origen: origen, transport_type: 'beacon' });
