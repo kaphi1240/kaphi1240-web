@@ -1191,6 +1191,18 @@
     transform: translateY(0);
   }
 
+  /* ── MOVIMIENTO REDUCIDO (prefers-reduced-motion) ── */
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+    #scroll-intro { display: none !important; }
+    .reveal { opacity: 1; transform: none; }
+  }
+
   /* ── MOBILE ── */
   @media (max-width: 768px) {
     #hero { grid-template-columns: 1fr; min-height: auto; }
@@ -1634,6 +1646,8 @@
 </footer>
 
 <script>
+var REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 (function () {
   var intro       = document.getElementById('scroll-intro');
   var introMedia  = document.getElementById('intro-media');
@@ -1697,6 +1711,7 @@
     window.removeEventListener('wheel', onWheel);
     window.removeEventListener('touchstart', onTouchStart);
     window.removeEventListener('touchmove', onTouchMove);
+    window.removeEventListener('keydown', onKey);
     setTimeout(function () {
       intro.style.display = 'none';
       document.body.style.overflow = '';
@@ -1726,6 +1741,19 @@
     addDelta(dy * 0.009);
   }
 
+  // Movimiento reducido: sin intro animada ni bloqueo del scroll.
+  if (REDUCED_MOTION) { intro.style.display = 'none'; return; }
+
+  // Teclado: flecha abajo, Av Pág, espacio, Fin o Enter saltan la intro.
+  function onKey(e) {
+    if (dismissed) return;
+    if (['ArrowDown', 'PageDown', ' ', 'Spacebar', 'End', 'Enter'].indexOf(e.key) !== -1) {
+      e.preventDefault();
+      dismiss();
+    }
+  }
+  window.addEventListener('keydown', onKey);
+
   applyProgress(0);
   document.body.style.overflow = 'hidden';
   window.addEventListener('wheel', onWheel, { passive: false });
@@ -1735,12 +1763,45 @@
 
 /* ── Reveal on scroll ── */
 var revealEls = document.querySelectorAll('.reveal');
+if (REDUCED_MOTION || !('IntersectionObserver' in window)) {
+  revealEls.forEach(function (el) { el.classList.add('visible'); });
+} else {
 var observer = new IntersectionObserver(function (entries) {
   entries.forEach(function (e) {
     if (e.isIntersecting) { e.target.classList.add('visible'); observer.unobserve(e.target); }
   });
 }, { threshold: 0.1 });
 revealEls.forEach(function (el) { observer.observe(el); });
+}
+
+/* ── Medición: clics a WhatsApp ──
+   Cada clic a wa.me se registra con su origen (flotante, nav, hero, cafes:<café>, contacto, catalogo).
+   Se envía a la herramienta de analítica que esté cargada (Vercel Web Analytics o GA4); sin ninguna,
+   queda en window.kaphiEventos y como evento del DOM "kaphi:whatsapp" (para verificar en local). */
+function origenWhatsapp(a) {
+  if (a.classList.contains('wa-float')) return 'flotante';
+  if (a.href.indexOf('wa.me/c/') !== -1) return 'catalogo';
+  if (a.closest('nav')) return 'nav';
+  var sec = a.closest('section[id]');
+  var id = sec ? sec.id : 'otro';
+  if (id === 'cafes') {
+    var m = decodeURIComponent(a.href).match(/KaPHi\s+([^&]+)$/);
+    if (m) return 'cafes:' + m[1].trim().toLowerCase();
+  }
+  return id;
+}
+window.kaphiEventos = window.kaphiEventos || [];
+document.addEventListener('click', function (e) {
+  var a = e.target.closest && e.target.closest('a[href*="wa.me/"]');
+  if (!a) return;
+  var origen = origenWhatsapp(a);
+  window.kaphiEventos.push({ evento: 'whatsapp_click', origen: origen });
+  document.dispatchEvent(new CustomEvent('kaphi:whatsapp', { detail: { origen: origen } }));
+  try {
+    if (typeof window.va === 'function') window.va('event', { name: 'whatsapp_click', data: { origen: origen } });
+    if (typeof window.gtag === 'function') window.gtag('event', 'whatsapp_click', { origen: origen, transport_type: 'beacon' });
+  } catch (err) { /* la medición nunca debe frenar el clic */ }
+}, true);
 </script>
 
 </body>
