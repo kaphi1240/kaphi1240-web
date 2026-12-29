@@ -44,6 +44,13 @@
     mide();
   }
 
+  /* ── Menú de celular: se cierra al elegir, al tocar fuera o con Escape. ── */
+  var menu = $('.menu');
+  if (menu) {
+    document.addEventListener('click', function (e) { if (menu.open && (!menu.contains(e.target) || e.target.closest('nav a'))) menu.open = false; });
+    addEventListener('keydown', function (e) { if (e.key === 'Escape' && menu.open) { menu.open = false; $('summary', menu).focus(); } });
+  }
+
   /* ── El chigüire habla ── */
   var ch = $('.chigui'), globo = $('.globo');
   if (ch) {
@@ -77,6 +84,14 @@
   var ped = $('#form-pedido');
   if (ped) {
     var cant = { 'clásico': 0, 'natural': 0, 'oscuro': 0 }, enviar = $('.ticket .btn'), pre = $('.ticket pre'), barra = $('.barra'), sumas = $$('[data-suma]'), enPedido = false;
+    /* El pedido se recuerda dos semanas en este teléfono. La zona no se guarda. */
+    try {
+      var g0 = JSON.parse(localStorage.getItem('kaphi-pedido') || 'null');
+      if (g0 && Date.now() - g0.f < 12096e5) {
+        Object.keys(cant).forEach(function (k) { cant[k] = Math.max(0, Math.min(99, parseInt(g0.c[k], 10) || 0)); });
+        $$('input[name=tam],input[name=mol]', ped).forEach(function (i) { if (i.value === g0.t || i.value === g0.m) i.checked = true; });
+      }
+    } catch (err) { /* sin almacenamiento, el pedido empieza vacío */ }
     var pinta = function () {
       var t = $('input[name=tam]:checked', ped).value, m = $('input[name=mol]:checked', ped).value, z = $('#zona').value.trim();
       var l = Object.keys(cant).filter(function (k) { return cant[k]; }).map(function (k) { return '• ' + cant[k] + ' × ' + CAFES[k].n + ' ' + t; });
@@ -85,6 +100,7 @@
       pre.textContent = msg || 'Elige al menos una bolsa y aquí aparece tu mensaje.';
       enviar.href = wa(msg || 'Hola, KaPHi. Quiero pedir café. ¿Me ayudan a elegir?');
       enviar.lastChild.textContent = msg ? 'Enviar por WhatsApp' : 'Pedir ayuda por WhatsApp';
+      try { localStorage.setItem('kaphi-pedido', JSON.stringify({ c: cant, t: t, m: m, f: Date.now() })); } catch (err) { /* nada que hacer */ }
       var tot = Object.keys(cant).reduce(function (a, k) { return a + cant[k]; }, 0);
       if (barra) { $('span', barra).textContent = tot + (tot === 1 ? ' bolsa' : ' bolsas'); barra.hidden = !tot || enPedido; }
       sumas.forEach(function (b) { var q = cant[b.dataset.suma]; b.textContent = q ? 'Sumar otra (' + q + ')' : 'Sumar al pedido'; });
@@ -122,6 +138,7 @@
       $('#o-b').textContent = nb + (nb === 1 ? ' bolsa' : ' bolsas') + ' de ' + et;
       $('#o-r').textContent = Math.floor(250 / g);
       var b = $('#calc-pedir'); b.dataset.tam = et; b.dataset.n = nb;
+      $$('.recetas article').forEach(function (a) { a.hidden = a.dataset.met !== met.value; });
     };
     calc.addEventListener('input', cuenta); cuenta();
   }
