@@ -65,7 +65,7 @@
   /* ── Test ── */
   var CAFES = {
     'clásico': { n: 'Clásico', f: '#346639', t: '#FFFFFD', d: 'Limpio y brillante: cítrico, caramelo y un toque floral.' },
-    'natural': { n: 'Natural', f: '#87332D', t: '#FFFFFD', d: 'Frutal y dulce: frutos rojos, miel y chocolate.' },
+    'natural': { n: 'Natural', f: '#E6DDCB', t: '#171919', d: 'Frutal y dulce: frutos rojos, miel y chocolate.' },
     'oscuro': { n: 'Oscuro', f: '#171919', t: '#FFFFFD', d: 'Profundo e intenso: cacao, tabaco y cedro.' }
   };
   var test = $('#form-test');
@@ -143,19 +143,57 @@
     calc.addEventListener('input', cuenta); cuenta();
   }
 
-  /* ── Portada: montaje en bucle que se carga después de la foto y se puede pausar. ── */
-  var hv = $('#vertido'), ca = navigator.connection || {};
-  if (hv) {
-    var esc = hv.parentNode, otra = $('.otra'), alto = false;
-    var rotula = function () { otra.textContent = hv.paused ? 'Ver el video' : 'Pausar'; otra.hidden = false; };
-    var sirve = function () { if (!hv.src) hv.src = hv.dataset.srcHero; var p = hv.play(); if (p) p.catch(rotula); };
-    hv.addEventListener('playing', function () { esc.classList.add('sirve'); rotula(); });
-    otra.addEventListener('click', function () { alto = !hv.paused; if (alto) { hv.pause(); rotula(); } else sirve(); });
-    /* Fuera de pantalla se detiene; al volver sigue, salvo que la persona lo haya pausado. */
-    if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { if (!hv.src) return; if (!en[0].isIntersecting) hv.pause(); else if (!alto) sirve(); }).observe(esc);
-    if (quieto || ca.saveData || /2g/.test(ca.effectiveType || '')) { alto = true; rotula(); }
-    else if (document.readyState === 'complete') setTimeout(sirve, 400);
-    else addEventListener('load', function () { setTimeout(sirve, 400); });
+  /* ── El viaje del vaso ──
+     El vaso de la portada recorre las .parada según el scroll. Sin JavaScript o con movimiento reducido
+     no se mueve, y cada parada muestra su propia foto. */
+  var viaje = $('.viaje'), taza = $('.taza');
+  if (viaje && !quieto) {
+    var fijos = $$('.parada', viaje), granos = $$('.grano', viaje), pts = [], ahora = null, meta = 0, corre = false, px = 0, py = 0, mx = 0, my = 0;
+    var mideV = function () {
+      var antes = taza.style.transform; taza.style.transform = 'none';
+      pts = [taza].concat(fijos).map(function (e) {
+        var r = e.getBoundingClientRect(), y = r.top + scrollY + r.height / 2;
+        return { x: r.left + r.width / 2, y: y, k: Math.max(y, innerHeight / 2), w: r.width, r: +(e.dataset.r || -5) };
+      });
+      /* La última parada llega cuando su sección ya se ve completa. */
+      var u = pts.length - 1; pts[u].k = Math.max(pts[u - 1].k + 200, Math.min(pts[u].k, viaje.getBoundingClientRect().bottom + scrollY - innerHeight / 2 - 40));
+      taza.style.transform = antes;
+    };
+    var pon = function () {
+      var y = ahora + innerHeight / 2, i = 0;
+      while (i < pts.length - 2 && y > pts[i + 1].k) i++;
+      var a = pts[i], b = pts[i + 1], t = Math.max(0, Math.min(1, (y - a.k) / (b.k - a.k))), s = t * t * (3 - 2 * t), o = pts[0];
+      var x = a.x + (b.x - a.x) * s - Math.sin(Math.PI * t) * innerWidth * .05, yy = a.y + (b.y - a.y) * s;
+      var rot = a.r + (b.r - a.r) * s + Math.sin(2 * Math.PI * t) * 13;
+      taza.style.transform = 'translate3d(' + (x - o.x + px * 10).toFixed(1) + 'px,' + (yy - o.y + py * 8).toFixed(1) + 'px,0) rotate(' + rot.toFixed(2) + 'deg) scale(' + ((a.w + (b.w - a.w) * s) / o.w).toFixed(3) + ')';
+      /* En una columna el segundo tramo cruza texto: ahí el vaso se desvanece. */
+      taza.style.opacity = i && innerWidth <= 820 ? Math.max(.06, 1 - 1.5 * Math.sin(Math.PI * t)).toFixed(2) : 1;
+      granos.forEach(function (g) { var p = +g.dataset.p; g.style.transform = 'translate3d(' + (px * p * 34).toFixed(1) + 'px,' + (((ahora - g.parentNode.offsetParent.offsetTop) * -p * .22) + py * p * 26).toFixed(1) + 'px,0) rotate(' + (ahora * p * .12).toFixed(1) + 'deg)'; });
+    };
+    var paso = function () {
+      ahora += (meta - ahora) * .16; px += (mx - px) * .08; py += (my - py) * .08;
+      var listo = Math.abs(meta - ahora) < .4 && Math.abs(mx - px) + Math.abs(my - py) < .01;
+      if (listo) ahora = meta;
+      pon(); corre = !listo; if (corre) requestAnimationFrame(paso);
+    };
+    var anda = function () { meta = Math.min(scrollY, viaje.offsetHeight); if (!corre) { corre = true; requestAnimationFrame(paso); } };
+    var arma = function () { mideV(); ahora = meta = Math.min(scrollY, viaje.offsetHeight); pon(); };
+    document.documentElement.classList.add('viaja'); arma();
+    addEventListener('scroll', anda, { passive: true });
+    if ('ResizeObserver' in window) new ResizeObserver(arma).observe(viaje); else addEventListener('resize', arma);
+    if (matchMedia('(hover:hover)').matches) viaje.addEventListener('pointermove', function (e) { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; anda(); });
+    /* Al tocarlo se agita y saltan granos. */
+    $('.pista').hidden = false;
+    taza.addEventListener('click', function () {
+      if (!taza.animate) return;
+      $('img', taza).animate([{ transform: 'none' }, { transform: 'rotate(-13deg) translateY(-7%)' }, { transform: 'rotate(11deg) translateY(2%)' }, { transform: 'rotate(-8deg) translateY(-4%)' }, { transform: 'rotate(5deg)' }, { transform: 'none' }], { duration: 760, easing: 'ease-in-out' });
+      var r = taza.getBoundingClientRect(), cx = r.left + r.width / 2 - 26, cy = r.top + r.height * .2;
+      for (var i = 0; i < 9; i++) (function (i) {
+        var g = new Image(); g.src = '/img/grano-cafe.webp'; g.alt = ''; g.className = 'salta'; document.body.appendChild(g);
+        var dx = (i - 4) * r.width * .2 + (Math.random() - .5) * 60, up = r.height * (.35 + Math.random() * .4), gi = (Math.random() - .5) * 900;
+        g.animate([{ transform: 'translate(' + cx + 'px,' + cy + 'px) scale(.3)', easing: 'cubic-bezier(.2,.7,.5,1)' }, { transform: 'translate(' + (cx + dx * .6) + 'px,' + (cy - up) + 'px) rotate(' + gi * .5 + 'deg)', offset: .4, easing: 'cubic-bezier(.5,0,.9,.6)' }, { transform: 'translate(' + (cx + dx) + 'px,' + (innerHeight + 90) + 'px) rotate(' + gi + 'deg)' }], { duration: 1300 + Math.random() * 500 }).onfinish = function () { g.remove(); };
+      })(i);
+    });
   }
 
   /* ── Videos: se descargan al acercarse; con ahorro de datos o movimiento reducido queda la foto. ── */
