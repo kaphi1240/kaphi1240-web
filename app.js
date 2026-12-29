@@ -1,0 +1,151 @@
+/* KaPHi 1240: medición de WhatsApp y herramientas de la página. Todo el contenido se lee sin JavaScript. */
+(function () {
+  'use strict';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var TEL = '584167031428';
+  var quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function wa(texto) { return 'https://wa.me/' + TEL + '?text=' + encodeURIComponent(texto); }
+
+  /* ── Medición ──
+     Cada enlace a wa.me lleva data-origen. La tabla web_eventos acepta: flotante, nav, hero, contacto,
+     catalogo, otro y cafes:<texto en minúsculas>. Solo se guarda desde el dominio real, no en local ni previews. */
+  var URL_EV = 'https://jtjtrcfrarpnkezyactf.supabase.co/rest/v1/web_eventos';
+  var KEY_EV = 'sb_publishable_06bZXj57wxg6ODaJ7-XPPA_aaG8yc2e';
+  window.kaphiEventos = window.kaphiEventos || [];
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href*="wa.me/"]');
+    if (!a) return;
+    var origen = a.dataset.origen || 'otro';
+    window.kaphiEventos.push({ evento: 'whatsapp_click', origen: origen });
+    document.dispatchEvent(new CustomEvent('kaphi:whatsapp', { detail: { origen: origen } }));
+    if (!/(^|\.)kaphi1240\.com$/.test(location.hostname)) return;
+    try {
+      fetch(URL_EV, {
+        method: 'POST', keepalive: true,
+        headers: { apikey: KEY_EV, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify({ evento: 'whatsapp_click', origen: origen, pagina: location.pathname.slice(0, 200) })
+      }).catch(function () {});
+      if (typeof window.va === 'function') window.va('event', { name: 'whatsapp_click', data: { origen: origen } });
+    } catch (err) { /* medir nunca frena el clic */ }
+  }, true);
+
+  /* ── Altímetro ── */
+  var alti = $('.alti b');
+  if (alti) {
+    var pend = false;
+    var mide = function () {
+      pend = false;
+      var h = document.documentElement;
+      var p = Math.min(1, h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight));
+      alti.textContent = Math.round(p * 1240).toLocaleString('de-DE') + ' m';
+    };
+    addEventListener('scroll', function () { if (!pend) { pend = true; requestAnimationFrame(mide); } }, { passive: true });
+    mide();
+  }
+
+  /* ── El chigüire habla ── */
+  var ch = $('.chigui'), globo = $('.globo');
+  if (ch) {
+    var frases = ['Tranquilo. Ya va colando.', '¿Apurado? Yo no.', 'El café espera. El jefe también.', 'Otra tacita y seguimos.', 'A 1.240 metros nadie corre.'], n = 0, reloj;
+    ch.addEventListener('click', function () {
+      globo.textContent = frases[n++ % frases.length];
+      globo.classList.add('si'); clearTimeout(reloj);
+      reloj = setTimeout(function () { globo.classList.remove('si'); }, 3200);
+    });
+  }
+
+  /* ── Test ── */
+  var CAFES = {
+    'clásico': { n: 'Clásico', f: '#346639', t: '#FFFFFD', d: 'Limpio y brillante: cítrico, caramelo y un toque floral.' },
+    'natural': { n: 'Natural', f: '#87332D', t: '#FFFFFD', d: 'Frutal y dulce: frutos rojos, miel y chocolate.' },
+    'oscuro': { n: 'Oscuro', f: '#171919', t: '#FFFFFD', d: 'Profundo e intenso: cacao, tabaco y cedro.' }
+  };
+  var test = $('#form-test');
+  if (test) test.addEventListener('change', function () {
+    var v = $$('input:checked', test).map(function (i) { return i.value; }), res = $('.res');
+    if (v.length < 3) { $('.res p').textContent = v.length === 1 ? 'Vas bien. Faltan dos preguntas.' : 'Una más y te digo cuál es.'; return; }
+    var c = {}; v.forEach(function (x) { c[x] = (c[x] || 0) + 1; });
+    /* Si hay empate manda el sabor, que es la primera pregunta. */
+    var g = v.reduce(function (a, b) { return c[b] > c[a] ? b : a; }), k = CAFES[g];
+    res.style.setProperty('--rf', k.f); res.style.setProperty('--rt', k.t);
+    $('.res strong').textContent = 'Lo tuyo es el ' + k.n + '.'; $('.res p').textContent = k.d;
+    var b = $('.res .btn'); b.hidden = false; b.dataset.cafe = g; b.textContent = 'Sumar ' + k.n + ' a mi pedido';
+  });
+
+  /* ── Pedido ── */
+  var ped = $('#form-pedido');
+  if (ped) {
+    var cant = { 'clásico': 0, 'natural': 0, 'oscuro': 0 }, enviar = $('.ticket .btn'), pre = $('.ticket pre');
+    var pinta = function () {
+      var t = $('input[name=tam]:checked', ped).value, m = $('input[name=mol]:checked', ped).value, z = $('#zona').value.trim();
+      var l = Object.keys(cant).filter(function (k) { return cant[k]; }).map(function (k) { return '• ' + cant[k] + ' × ' + CAFES[k].n + ' ' + t; });
+      Object.keys(cant).forEach(function (k) { $('output[data-c="' + k + '"]').textContent = cant[k]; });
+      var msg = l.length ? 'Hola, KaPHi. Quiero pedir:\n' + l.join('\n') + '\n' + m + (z ? '\nZona: ' + z : '') + '\n¿Me confirman el precio y la entrega?' : '';
+      pre.textContent = msg || 'Elige al menos una bolsa y aquí aparece tu mensaje.';
+      enviar.href = wa(msg || 'Hola, KaPHi. Quiero pedir café. ¿Me ayudan a elegir?');
+      enviar.lastChild.textContent = msg ? 'Enviar por WhatsApp' : 'Pedir ayuda por WhatsApp';
+    };
+    var suma = function (k, d) { cant[k] = Math.max(0, Math.min(99, cant[k] + d)); pinta(); };
+    ped.addEventListener('click', function (e) { var b = e.target.closest('button[data-d]'); if (b) suma(b.dataset.c, +b.dataset.d); });
+    ped.addEventListener('input', pinta);
+    ped.addEventListener('submit', function (e) { e.preventDefault(); });
+    var ir = function () { $('#pedido').scrollIntoView({ behavior: quieto ? 'auto' : 'smooth' }); };
+    var rb = $('.res .btn'); if (rb) rb.addEventListener('click', function () { if (!cant[rb.dataset.cafe]) suma(rb.dataset.cafe, 1); enviar.dataset.origen = 'cafes:test'; ir(); });
+    var cb = $('#calc-pedir'); if (cb) cb.addEventListener('click', function () {
+      var c = cb.dataset, ks = Object.keys(cant).filter(function (x) { return cant[x]; }), n = +c.n;
+      /* Reparte las bolsas del mes entre los cafés ya elegidos. */
+      if (!ks.length) ks = ['clásico'];
+      ks.forEach(function (k, i) { cant[k] = Math.floor(n / ks.length) + (i < n % ks.length ? 1 : 0); });
+      $('input[name=tam][value="' + c.tam + '"]', ped).checked = true; enviar.dataset.origen = 'cafes:calculadora'; pinta(); ir();
+    });
+    pinta();
+  }
+
+  /* ── Calculadora ── agua por gramo de café: puntos de partida, se ajustan al gusto. */
+  var calc = $('#form-calc');
+  if (calc) {
+    var cuenta = function () {
+      var met = $('input[name=met]:checked', calc), tz = +$('#tazas').value, r = +met.dataset.r, ml = +met.dataset.ml;
+      var g = ml / r, dia = g * tz, mes = dia * 30;
+      var tam = mes <= 500 ? 250 : mes <= 1500 ? 500 : 1000, nb = Math.max(1, Math.ceil(mes / tam)), et = tam === 1000 ? '1 kg' : tam + ' g';
+      $('#tz').textContent = tz + (tz === 1 ? ' taza' : ' tazas');
+      $('#o-g').textContent = Math.round(dia) + ' g'; $('#o-ml').textContent = Math.round(ml * tz).toLocaleString('de-DE') + ' ml';
+      $('#o-b').textContent = nb + (nb === 1 ? ' bolsa' : ' bolsas') + ' de ' + et;
+      $('#o-r').textContent = Math.floor(250 / g);
+      var b = $('#calc-pedir'); b.dataset.tam = et; b.dataset.n = nb;
+    };
+    calc.addEventListener('input', cuenta); cuenta();
+  }
+
+  /* ── Portada: el café se sirve una vez y termina en la bolsa. Se carga después de la foto. ── */
+  var hv = $('#vertido'), ca = navigator.connection || {};
+  if (hv) {
+    var esc = hv.parentNode, otra = $('.otra');
+    var sirve = function () { if (!hv.src) hv.src = hv.dataset.hero; hv.currentTime = 0; var p = hv.play(); if (p) p.catch(function () { otra.hidden = false; }); };
+    hv.addEventListener('playing', function () { esc.classList.add('sirve'); otra.hidden = true; });
+    hv.addEventListener('ended', function () { otra.hidden = false; });
+    otra.addEventListener('click', sirve);
+    if (quieto || ca.saveData || /2g/.test(ca.effectiveType || '')) { otra.textContent = 'Ver cómo se sirve'; otra.hidden = false; }
+    else if (document.readyState === 'complete') setTimeout(sirve, 400);
+    else addEventListener('load', function () { setTimeout(sirve, 400); });
+  }
+
+  /* ── Videos: se descargan al acercarse; con ahorro de datos o movimiento reducido queda la foto. ── */
+  var vs = $$('video[data-src]'), con = navigator.connection || {}, bp = $('.pausa'), parado = quieto || con.saveData || /2g/.test(con.effectiveType || '');
+  function toca(v) { if (!v.src) v.src = v.dataset.src; var p = v.play(); if (p) p.catch(function () {}); }
+  if (vs.length && 'IntersectionObserver' in window) {
+    var vis = [];
+    var io = new IntersectionObserver(function (en) {
+      en.forEach(function (x) {
+        var i = vis.indexOf(x.target);
+        if (x.isIntersecting) { if (i < 0) vis.push(x.target); if (!parado) toca(x.target); } else { if (i >= 0) vis.splice(i, 1); x.target.pause(); }
+      });
+    }, { rootMargin: '120px' });
+    vs.forEach(function (v) { io.observe(v); });
+    bp.hidden = false; bp.textContent = parado ? 'Ver los videos' : 'Pausar los videos';
+    bp.addEventListener('click', function () { parado = !parado; bp.textContent = parado ? 'Ver los videos' : 'Pausar los videos'; vis.forEach(function (v) { if (parado) v.pause(); else toca(v); }); });
+    var alt = $('.altura');
+    if (alt) new IntersectionObserver(function (en, o) { if (en[0].isIntersecting) { alt.classList.add('va'); o.disconnect(); } }, { threshold: .35 }).observe(alt);
+  }
+})();
