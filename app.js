@@ -68,6 +68,7 @@
     'natural': { n: 'Natural', f: '#E6DDCB', t: '#171919', d: 'Frutal y dulce: frutos rojos, miel y chocolate.' },
     'oscuro': { n: 'Oscuro', f: '#171919', t: '#FFFFFD', d: 'Profundo e intenso: cacao, tabaco y cedro.' }
   };
+  var foto = function (k, ch) { return '/img/' + (k === 'cajita' ? 'caja-kaphi-clasico' : 'bolsa-kaphi-' + (k === 'natural' ? 'kraft' : 'blanca')) + (ch ? '-240' : '') + '.webp'; };
   var test = $('#form-test');
   if (test) test.addEventListener('change', function () {
     var v = $$('input:checked', test).map(function (i) { return i.value; }), res = $('.res');
@@ -77,6 +78,7 @@
     var g = v.reduce(function (a, b) { return c[b] > c[a] ? b : a; }), k = CAFES[g];
     res.style.setProperty('--rf', k.f); res.style.setProperty('--rt', k.t);
     $('.res strong').textContent = 'Lo tuyo es el ' + k.n + '.'; $('.res p').textContent = k.d;
+    var im = $('.res img'); im.src = foto(g); im.hidden = false; res.classList.remove('sale'); void res.offsetWidth; res.classList.add('sale');
     var b = $('.res .btn'); b.hidden = false; b.dataset.cafe = g; b.textContent = 'Sumar ' + k.n + ' a mi pedido';
   });
 
@@ -92,6 +94,23 @@
         $$('input[name=tam],input[name=mol]', ped).forEach(function (i) { if (i.value === g0.t || i.value === g0.m) i.checked = true; });
       }
     } catch (err) { /* sin almacenamiento, el pedido empieza vacío */ }
+    /* La mesa muestra lo que lleva el pedido: una bolsa por unidad, con su tamaño, hasta ocho. */
+    var mesa = $('.mesa'), TOPE = 8;
+    var sirve = function (t) {
+      var ks = []; Object.keys(cant).forEach(function (k) { for (var i = 0; i < cant[k]; i++) ks.push(k); });
+      var sobra = ks.length - TOPE; ks = ks.slice(0, TOPE);
+      mesa.classList.toggle('vacia', !ks.length);
+      if (!ks.length) ks = ['clásico', 'natural', 'oscuro'];
+      var hay = $$('img', mesa), van = ks.map(function (k, i) { return k + i; });
+      hay.forEach(function (m) { if (van.indexOf(m.dataset.k) < 0) m.remove(); });
+      ks.forEach(function (k, i) {
+        var m = $('img[data-k="' + k + i + '"]', mesa);
+        if (!m) { m = new Image(); m.alt = ''; m.width = 240; m.height = k === 'cajita' ? 314 : 404; m.src = foto(k, true); m.dataset.k = k + i; m.style.setProperty('--g', ((i * 37) % 9 - 4) + 'deg'); }
+        m.className = k === 'cajita' ? 'cj' : ''; if (mesa.children[i] !== m) mesa.insertBefore(m, mesa.children[i] || null);
+      });
+      mesa.style.setProperty('--n', ks.length); mesa.dataset.t = t;
+      if (sobra > 0) mesa.dataset.mas = '+' + sobra; else delete mesa.dataset.mas;
+    };
     var pinta = function () {
       var t = $('input[name=tam]:checked', ped).value, m = $('input[name=mol]:checked', ped).value, z = $('#zona').value.trim();
       var l = Object.keys(cant).filter(function (k) { return cant[k]; }).map(function (k) { return '• ' + cant[k] + ' × ' + (k === 'cajita' ? 'Clásico 250 g en cajita' : CAFES[k].n + ' ' + t); });
@@ -100,6 +119,7 @@
       pre.textContent = msg || 'Elige al menos un café y aquí aparece tu mensaje.';
       enviar.href = wa(msg || 'Hola, KaPHi. Quiero pedir café. ¿Me ayudan a elegir?');
       enviar.lastChild.textContent = msg ? 'Enviar por WhatsApp' : 'Pedir ayuda por WhatsApp';
+      sirve(t);
       try { localStorage.setItem('kaphi-pedido', JSON.stringify({ c: cant, t: t, m: m, f: Date.now() })); } catch (err) { /* nada que hacer */ }
       var tot = Object.keys(cant).reduce(function (a, k) { return a + cant[k]; }, 0);
       if (barra) { var u = !cant.cajita ? 'bolsa' : cant.cajita === tot ? 'cajita' : 'paquete'; $('span', barra).textContent = tot + ' ' + u + (tot === 1 ? '' : 's'); barra.hidden = !tot || enPedido; }
@@ -107,7 +127,16 @@
     };
     var suma = function (k, d) { cant[k] = Math.max(0, Math.min(99, cant[k] + d)); pinta(); };
     ped.addEventListener('click', function (e) { var b = e.target.closest('button[data-d]'); if (b) suma(b.dataset.c, +b.dataset.d); });
-    sumas.forEach(function (b) { b.hidden = false; b.addEventListener('click', function () { suma(b.dataset.suma, 1); }); });
+    /* La bolsa vuela desde su foto hasta la barra del pedido. */
+    var vuela = function (b) {
+      var o = $('.bol img', b.closest('.cafe')), d = barra && barra.getBoundingClientRect();
+      if (quieto || !o || !o.animate || !d || !d.width) return;
+      var r = o.getBoundingClientRect(), c = o.cloneNode(); c.className = 'vuela'; c.alt = '';
+      c.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px'; document.body.appendChild(c);
+      var dx = d.left + 40 - r.left - r.width / 2, dy = d.top + d.height / 2 - r.top - r.height / 2;
+      c.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(' + dx * .4 + 'px,' + (dy * .3 - 70) + 'px) scale(.6) rotate(-10deg)', opacity: 1, offset: .45 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.08) rotate(14deg)', opacity: .5 }], { duration: 760, easing: 'cubic-bezier(.5,0,.3,1)' }).onfinish = function () { c.remove(); };
+    };
+    sumas.forEach(function (b) { b.hidden = false; b.addEventListener('click', function () { suma(b.dataset.suma, 1); vuela(b); }); });
     /* Dentro del pedido sobran la barra y el botón flotante: el mensaje ya tiene su propio botón. */
     if ('IntersectionObserver' in window) new IntersectionObserver(function (en) {
       enPedido = en[0].isIntersecting; document.body.classList.toggle('en-pedido', enPedido); pinta();
@@ -141,6 +170,17 @@
       $$('.recetas article').forEach(function (a) { a.hidden = a.dataset.met !== met.value; });
     };
     calc.addEventListener('input', cuenta); cuenta();
+  }
+
+  /* ── Consumo de un local ── 18 g por espresso doble y 4,33 semanas al mes. */
+  var local = $('#form-local');
+  if (local) {
+    var gasto = function () {
+      var c = +$('#cafes-dia').value, d = +$('input[name=dias]:checked', local).value, kg = Math.ceil(c * 18 * d * 4.33 / 1000);
+      $('#cd').textContent = c + ' cafés'; $('#o-kg').textContent = kg + ' kg';
+      $('#pedir-local').href = wa('Hola, KaPHi. Tengo un restaurante o cafetería y quiero una propuesta de café.\nServimos unos ' + c + ' cafés al día, ' + d + ' días a la semana.\nCalculo unos ' + kg + ' kg al mes.');
+    };
+    local.addEventListener('input', gasto); local.addEventListener('submit', function (e) { e.preventDefault(); }); gasto();
   }
 
   /* ── El viaje del vaso ──
