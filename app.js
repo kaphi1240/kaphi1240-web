@@ -183,6 +183,17 @@
     local.addEventListener('input', gasto); local.addEventListener('submit', function (e) { e.preventDefault(); }); gasto();
   }
 
+  /* ── Consumo de una oficina ── 10 g por taza de colador y 22 días de trabajo. */
+  var ofi = $('#form-oficina');
+  if (ofi) {
+    var toma = function () {
+      var n = +$('#gente').value, t = +$('input[name=tz-of]:checked', ofi).value, kg = (n * t * 220 / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 });
+      $('#og').textContent = n + ' personas'; $('#of-kg').textContent = kg + ' kg';
+      $('#pedir-oficina').href = wa('Hola, KaPHi. Quiero café para una oficina.\nSomos ' + n + ' personas y tomamos ' + t + (t === 1 ? ' taza' : ' tazas') + ' al día cada una.\nCalculo unos ' + kg + ' kg al mes. ¿Me ayudan con una propuesta?');
+    };
+    ofi.addEventListener('input', toma); ofi.addEventListener('submit', function (e) { e.preventDefault(); }); toma();
+  }
+
   /* ── El viaje del vaso ──
      El vaso de la portada recorre las .parada según el scroll. Sin JavaScript o con movimiento reducido
      no se mueve, y cada parada muestra su propia foto. */
