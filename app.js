@@ -83,7 +83,7 @@
   /* ── Pedido ── */
   var ped = $('#form-pedido');
   if (ped) {
-    var cant = { 'clásico': 0, 'natural': 0, 'oscuro': 0 }, enviar = $('.ticket .btn'), pre = $('.ticket pre'), barra = $('.barra'), sumas = $$('[data-suma]'), enPedido = false;
+    var cant = { 'clásico': 0, 'cajita': 0, 'natural': 0, 'oscuro': 0 }, bolsas = Object.keys(CAFES), enviar = $('.ticket .btn'), pre = $('.ticket pre'), barra = $('.barra'), sumas = $$('[data-suma]'), enPedido = false;
     /* El pedido se recuerda dos semanas en este teléfono. La zona no se guarda. */
     try {
       var g0 = JSON.parse(localStorage.getItem('kaphi-pedido') || 'null');
@@ -94,15 +94,15 @@
     } catch (err) { /* sin almacenamiento, el pedido empieza vacío */ }
     var pinta = function () {
       var t = $('input[name=tam]:checked', ped).value, m = $('input[name=mol]:checked', ped).value, z = $('#zona').value.trim();
-      var l = Object.keys(cant).filter(function (k) { return cant[k]; }).map(function (k) { return '• ' + cant[k] + ' × ' + CAFES[k].n + ' ' + t; });
+      var l = Object.keys(cant).filter(function (k) { return cant[k]; }).map(function (k) { return '• ' + cant[k] + ' × ' + (k === 'cajita' ? 'Clásico 250 g en cajita' : CAFES[k].n + ' ' + t); });
       Object.keys(cant).forEach(function (k) { $('output[data-c="' + k + '"]').textContent = cant[k]; });
       var msg = l.length ? 'Hola, KaPHi. Quiero pedir:\n' + l.join('\n') + '\n' + m + (z ? '\nZona: ' + z : '') + '\n¿Me confirman el precio y la entrega?' : '';
-      pre.textContent = msg || 'Elige al menos una bolsa y aquí aparece tu mensaje.';
+      pre.textContent = msg || 'Elige al menos un café y aquí aparece tu mensaje.';
       enviar.href = wa(msg || 'Hola, KaPHi. Quiero pedir café. ¿Me ayudan a elegir?');
       enviar.lastChild.textContent = msg ? 'Enviar por WhatsApp' : 'Pedir ayuda por WhatsApp';
       try { localStorage.setItem('kaphi-pedido', JSON.stringify({ c: cant, t: t, m: m, f: Date.now() })); } catch (err) { /* nada que hacer */ }
       var tot = Object.keys(cant).reduce(function (a, k) { return a + cant[k]; }, 0);
-      if (barra) { $('span', barra).textContent = tot + (tot === 1 ? ' bolsa' : ' bolsas'); barra.hidden = !tot || enPedido; }
+      if (barra) { var u = !cant.cajita ? 'bolsa' : cant.cajita === tot ? 'cajita' : 'paquete'; $('span', barra).textContent = tot + ' ' + u + (tot === 1 ? '' : 's'); barra.hidden = !tot || enPedido; }
       sumas.forEach(function (b) { var q = cant[b.dataset.suma]; b.textContent = q ? 'Sumar otra (' + q + ')' : 'Sumar al pedido'; });
     };
     var suma = function (k, d) { cant[k] = Math.max(0, Math.min(99, cant[k] + d)); pinta(); };
@@ -117,7 +117,7 @@
     var ir = function () { $('#pedido').scrollIntoView({ behavior: quieto ? 'auto' : 'smooth' }); };
     var rb = $('.res .btn'); if (rb) rb.addEventListener('click', function () { if (!cant[rb.dataset.cafe]) suma(rb.dataset.cafe, 1); enviar.dataset.origen = 'cafes:test'; ir(); });
     var cb = $('#calc-pedir'); if (cb) cb.addEventListener('click', function () {
-      var c = cb.dataset, ks = Object.keys(cant).filter(function (x) { return cant[x]; }), n = +c.n;
+      var c = cb.dataset, ks = bolsas.filter(function (x) { return cant[x]; }), n = +c.n;
       /* Reparte las bolsas del mes entre los cafés ya elegidos. */
       if (!ks.length) ks = ['clásico'];
       ks.forEach(function (k, i) { cant[k] = Math.floor(n / ks.length) + (i < n % ks.length ? 1 : 0); });
