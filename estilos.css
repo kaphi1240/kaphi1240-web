@@ -143,7 +143,7 @@ input[type=range]::-moz-range-thumb{width:1.6rem;height:1.6rem;border-radius:50%
 .mata>h2,.mata>p{margin-left:var(--margen);margin-right:var(--margen)}
 .mata ol{list-style:none;display:flex;gap:1.2rem;overflow-x:auto;scroll-snap-type:x proximity;padding:3rem var(--margen) 1.5rem;scroll-padding-inline:var(--margen);scrollbar-color:var(--amarillo) transparent}
 .mata li{flex:0 0 min(74vw,21rem);scroll-snap-align:start}
-.mata video{width:100%;aspect-ratio:9/14;object-fit:cover;border-radius:1.6rem;background:#222}
+.mata video,.mata img{display:block;width:100%;height:auto;aspect-ratio:9/14;object-fit:cover;border-radius:1.6rem;background:#222}
 .mata h3{font-size:2rem;margin:1.1rem 0 .5rem}
 .pausa{margin:0 var(--margen);background:none;border:2px solid currentColor;border-radius:3rem;padding:.65rem 1.3rem;font-weight:700;cursor:pointer}
 
