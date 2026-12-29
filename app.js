@@ -118,15 +118,17 @@
     calc.addEventListener('input', cuenta); cuenta();
   }
 
-  /* ── Portada: el café se sirve una vez y termina en la bolsa. Se carga después de la foto. ── */
+  /* ── Portada: montaje en bucle que se carga después de la foto y se puede pausar. ── */
   var hv = $('#vertido'), ca = navigator.connection || {};
   if (hv) {
-    var esc = hv.parentNode, otra = $('.otra');
-    var sirve = function () { if (!hv.src) hv.src = matchMedia('(max-width:820px),(max-aspect-ratio:1/1)').matches ? hv.dataset.alto : hv.dataset.ancho; hv.currentTime = 0; var p = hv.play(); if (p) p.catch(function () { otra.hidden = false; }); };
-    hv.addEventListener('playing', function () { esc.classList.add('sirve'); otra.hidden = true; });
-    hv.addEventListener('ended', function () { otra.hidden = false; });
-    otra.addEventListener('click', sirve);
-    if (quieto || ca.saveData || /2g/.test(ca.effectiveType || '')) { otra.textContent = 'Ver cómo se sirve'; otra.hidden = false; }
+    var esc = hv.parentNode, otra = $('.otra'), alto = false;
+    var rotula = function () { otra.textContent = hv.paused ? 'Ver el video' : 'Pausar'; otra.hidden = false; };
+    var sirve = function () { if (!hv.src) hv.src = hv.dataset.srcHero; var p = hv.play(); if (p) p.catch(rotula); };
+    hv.addEventListener('playing', function () { esc.classList.add('sirve'); rotula(); });
+    otra.addEventListener('click', function () { alto = !hv.paused; if (alto) { hv.pause(); rotula(); } else sirve(); });
+    /* Fuera de pantalla se detiene; al volver sigue, salvo que la persona lo haya pausado. */
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { if (!hv.src) return; if (!en[0].isIntersecting) hv.pause(); else if (!alto) sirve(); }).observe(esc);
+    if (quieto || ca.saveData || /2g/.test(ca.effectiveType || '')) { alto = true; rotula(); }
     else if (document.readyState === 'complete') setTimeout(sirve, 400);
     else addEventListener('load', function () { setTimeout(sirve, 400); });
   }
