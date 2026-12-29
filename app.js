@@ -122,7 +122,7 @@
   var hv = $('#vertido'), ca = navigator.connection || {};
   if (hv) {
     var esc = hv.parentNode, otra = $('.otra');
-    var sirve = function () { if (!hv.src) hv.src = hv.dataset.hero; hv.currentTime = 0; var p = hv.play(); if (p) p.catch(function () { otra.hidden = false; }); };
+    var sirve = function () { if (!hv.src) hv.src = matchMedia('(max-width:820px),(max-aspect-ratio:1/1)').matches ? hv.dataset.alto : hv.dataset.ancho; hv.currentTime = 0; var p = hv.play(); if (p) p.catch(function () { otra.hidden = false; }); };
     hv.addEventListener('playing', function () { esc.classList.add('sirve'); otra.hidden = true; });
     hv.addEventListener('ended', function () { otra.hidden = false; });
     otra.addEventListener('click', sirve);
