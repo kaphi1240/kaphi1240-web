@@ -76,7 +76,7 @@
   /* ── Pedido ── */
   var ped = $('#form-pedido');
   if (ped) {
-    var cant = { 'clásico': 0, 'natural': 0, 'oscuro': 0 }, enviar = $('.ticket .btn'), pre = $('.ticket pre');
+    var cant = { 'clásico': 0, 'natural': 0, 'oscuro': 0 }, enviar = $('.ticket .btn'), pre = $('.ticket pre'), barra = $('.barra'), sumas = $$('[data-suma]'), enPedido = false;
     var pinta = function () {
       var t = $('input[name=tam]:checked', ped).value, m = $('input[name=mol]:checked', ped).value, z = $('#zona').value.trim();
       var l = Object.keys(cant).filter(function (k) { return cant[k]; }).map(function (k) { return '• ' + cant[k] + ' × ' + CAFES[k].n + ' ' + t; });
@@ -85,9 +85,17 @@
       pre.textContent = msg || 'Elige al menos una bolsa y aquí aparece tu mensaje.';
       enviar.href = wa(msg || 'Hola, KaPHi. Quiero pedir café. ¿Me ayudan a elegir?');
       enviar.lastChild.textContent = msg ? 'Enviar por WhatsApp' : 'Pedir ayuda por WhatsApp';
+      var tot = Object.keys(cant).reduce(function (a, k) { return a + cant[k]; }, 0);
+      if (barra) { $('span', barra).textContent = tot + (tot === 1 ? ' bolsa' : ' bolsas'); barra.hidden = !tot || enPedido; }
+      sumas.forEach(function (b) { var q = cant[b.dataset.suma]; b.textContent = q ? 'Sumar otra (' + q + ')' : 'Sumar al pedido'; });
     };
     var suma = function (k, d) { cant[k] = Math.max(0, Math.min(99, cant[k] + d)); pinta(); };
     ped.addEventListener('click', function (e) { var b = e.target.closest('button[data-d]'); if (b) suma(b.dataset.c, +b.dataset.d); });
+    sumas.forEach(function (b) { b.hidden = false; b.addEventListener('click', function () { suma(b.dataset.suma, 1); }); });
+    /* Dentro del pedido sobran la barra y el botón flotante: el mensaje ya tiene su propio botón. */
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (en) {
+      enPedido = en[0].isIntersecting; document.body.classList.toggle('en-pedido', enPedido); pinta();
+    }, { rootMargin: '-35% 0px -35% 0px' }).observe($('#pedido'));
     ped.addEventListener('input', pinta);
     ped.addEventListener('submit', function (e) { e.preventDefault(); });
     var ir = function () { $('#pedido').scrollIntoView({ behavior: quieto ? 'auto' : 'smooth' }); };
@@ -134,7 +142,7 @@
   }
 
   /* ── Videos: se descargan al acercarse; con ahorro de datos o movimiento reducido queda la foto. ── */
-  var vs = $$('video[data-src]'), con = navigator.connection || {}, bp = $('.pausa'), parado = quieto || con.saveData || /2g/.test(con.effectiveType || '');
+  var vs = $$('video[data-src]'), con = navigator.connection || {}, bps = $$('.pausa'), parado = quieto || con.saveData || /2g/.test(con.effectiveType || '');
   function toca(v) { if (!v.src) v.src = v.dataset.src; var p = v.play(); if (p) p.catch(function () {}); }
   if (vs.length && 'IntersectionObserver' in window) {
     var vis = [];
@@ -145,8 +153,9 @@
       });
     }, { rootMargin: '120px' });
     vs.forEach(function (v) { io.observe(v); });
-    bp.hidden = false; bp.textContent = parado ? 'Ver los videos' : 'Pausar los videos';
-    bp.addEventListener('click', function () { parado = !parado; bp.textContent = parado ? 'Ver los videos' : 'Pausar los videos'; vis.forEach(function (v) { if (parado) v.pause(); else toca(v); }); });
+    var rot = function () { bps.forEach(function (b) { b.hidden = false; b.textContent = parado ? 'Ver los videos' : 'Pausar los videos'; }); };
+    bps.forEach(function (b) { b.addEventListener('click', function () { parado = !parado; rot(); vis.forEach(function (v) { if (parado) v.pause(); else toca(v); }); }); });
+    rot();
     var alt = $('.altura');
     if (alt) new IntersectionObserver(function (en, o) { if (en[0].isIntersecting) { alt.classList.add('va'); o.disconnect(); } }, { threshold: .35 }).observe(alt);
   }
