@@ -27,6 +27,7 @@ KaPHi 1240 es una marca venezolana de café de especialidad que cultiva en la Fi
 - V60: molienda media fina, unos 16 ml por gramo. Mojar, esperar 30 segundos y verter en dos o tres tandas, unos 3 minutos en total.
 - Greca: molienda fina, agua caliente hasta la válvula, café sin apretar y fuego bajo.
 - Prensa: molienda gruesa, unos 15 ml por gramo, 4 minutos de reposo.
+- [Guía de preparación, con tabla de gramos por taza y cronómetro](https://kaphi1240.com/como-preparar-cafe)
 - [Calculadora de café y agua](https://kaphi1240.com/#calculadora)
 
 ## Contacto

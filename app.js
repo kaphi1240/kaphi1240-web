@@ -194,6 +194,53 @@
     ofi.addEventListener('input', toma); ofi.addEventListener('submit', function (e) { e.preventDefault(); }); toma();
   }
 
+  /* ── Cronómetro ── Guarda la hora en que termina cada paso: sigue exacto aunque el teléfono se bloquee. */
+  var fc = $('#form-crono');
+  if (fc) {
+    var FASES = {
+      Colador: [['Moja el café con un poco de agua y espera.', 30], ['Vierte el resto despacio, en círculos, y deja que cuele.', 150]],
+      V60: [['Moja el café con el doble de su peso en agua y espera.', 30], ['Vierte el resto en círculos, en dos o tres tandas.', 150]],
+      Greca: [['Fuego bajo y tapa abierta. Si burbujea antes, retírala.', 240]],
+      Prensa: [['Vierte toda el agua, remueve suave, tapa y espera.', 240], ['Baja el émbolo despacio.', 20]]
+    };
+    var irB = $('#cr-ir'), cero = $('#cr-cero'), fase = $('.fase'), hora = $('.hora'), nivel = $('.nivel'), pas = [], nf = -1, fin = 0, resta = 0, tic = 0, luz = null;
+    var reloj2 = function (s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); };
+    var suma2 = function (a) { return a.reduce(function (x, f) { return x + f[1]; }, 0); };
+    var dibuja = function (q) {
+      var tot = suma2(pas), van = nf < 0 ? 0 : suma2(pas.slice(0, nf)) + pas[nf][1] - q;
+      hora.textContent = reloj2(nf < 0 ? tot : q); nivel.style.transform = 'translate(' + (quieto ? 0 : -((van * 9) % 120)) + 'px,' + (150 - 138 * van / tot).toFixed(1) + 'px)';
+    };
+    var apaga = function () { clearInterval(tic); tic = 0; if (luz) { luz.release().catch(function () {}); luz = null; } };
+    var limpia = function () {
+      apaga(); nf = -1; resta = 0; pas = FASES[$('input[name=cf]:checked', fc).value];
+      fase.textContent = 'Ten el café molido y el agua caliente.'; irB.textContent = 'Empezar'; cero.hidden = true; dibuja(0);
+    };
+    var late = function () {
+      var q = (fin - Date.now()) / 1000;
+      while (q <= 0) {
+        if (nf === pas.length - 1) { apaga(); dibuja(0); nf = -2; fase.textContent = 'Listo. Sirve y tómate tu tiempo.'; irB.textContent = 'Hacer otro'; cero.hidden = true; if (navigator.vibrate) navigator.vibrate([200, 100, 200]); return; }
+        nf++; fin += pas[nf][1] * 1000; q = (fin - Date.now()) / 1000; fase.textContent = pas[nf][0]; if (navigator.vibrate) navigator.vibrate(200);
+      }
+      dibuja(q);
+    };
+    var arranca = function () {
+      if (nf < 0) { nf = 0; resta = pas[0][1]; fase.textContent = pas[0][0]; }
+      fin = Date.now() + resta * 1000; irB.textContent = 'Pausar'; cero.hidden = false; tic = setInterval(late, 200); late();
+      if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { if (tic) luz = l; else l.release(); }).catch(function () {});
+    };
+    irB.addEventListener('click', function () {
+      if (tic) { resta = (fin - Date.now()) / 1000; apaga(); irB.textContent = 'Seguir'; } else { if (nf === -2) limpia(); arranca(); }
+    });
+    cero.addEventListener('click', function () { limpia(); irB.focus(); });
+    var mideC = function () {
+      var m = $('input[name=cf]:checked', fc), n = +$('#cr-tz').value, ml = +m.dataset.ml;
+      $('#cr-n').textContent = n + (n === 1 ? ' taza' : ' tazas'); $('#cr-g').textContent = Math.round(ml / +m.dataset.r * n) + ' g'; $('#cr-ml').textContent = (ml * n).toLocaleString('de-DE') + ' ml';
+    };
+    fc.addEventListener('input', function (e) { mideC(); if (e.target.name === 'cf') limpia(); });
+    fc.addEventListener('submit', function (e) { e.preventDefault(); });
+    irB.hidden = false; mideC(); limpia();
+  }
+
   /* ── El viaje del vaso ──
      El vaso de la portada recorre las .parada según el scroll. Sin JavaScript o con movimiento reducido
      no se mueve, y cada parada muestra su propia foto. */
