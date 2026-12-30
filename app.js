@@ -260,7 +260,10 @@
     var pon = function () {
       var y = ahora + innerHeight / 2, i = 0;
       while (i < pts.length - 2 && y > pts[i + 1].k) i++;
-      var a = pts[i], b = pts[i + 1], t = Math.max(0, Math.min(1, (y - a.k) / (b.k - a.k))), s = t * t * (3 - 2 * t), o = pts[0];
+      var a = pts[i], b = pts[i + 1], t = Math.max(0, Math.min(1, (y - a.k) / (b.k - a.k)));
+      /* En una columna el vaso espera en su parada antes de seguir. */
+      if (i && innerWidth <= 820) t = Math.max(0, (t - .38) / .62);
+      var s = t * t * (3 - 2 * t), o = pts[0];
       var x = a.x + (b.x - a.x) * s - Math.sin(Math.PI * t) * innerWidth * .05, yy = a.y + (b.y - a.y) * s;
       var rot = a.r + (b.r - a.r) * s + Math.sin(2 * Math.PI * t) * 13;
       taza.style.transform = 'translate3d(' + (x - o.x + px * 10).toFixed(1) + 'px,' + (yy - o.y + py * 8).toFixed(1) + 'px,0) rotate(' + rot.toFixed(2) + 'deg) scale(' + ((a.w + (b.w - a.w) * s) / o.w).toFixed(3) + ')';

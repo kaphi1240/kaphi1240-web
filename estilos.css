@@ -318,3 +318,8 @@ footer address{font-style:normal}footer a{display:inline-block;padding:.25rem 0}
 @media(max-width:820px){.gramos table{min-width:0}.gramos th,.gramos td{padding-right:.5rem;font-size:.88rem}.gramos tbody th{font-size:1.15rem}.gramos small{font-size:.8rem}.gramos td b{font-size:1.1rem}}
 .guias h3+p,.arreglo h3+p{margin-top:.8rem}
 @media(max-width:820px){.gramos th,.gramos td{white-space:nowrap;font-size:.8rem;padding-right:.3rem}.gramos small{font-size:.72rem}}
+/* ── Portada: la bolsa manda y el vaso la acompaña (el que viaja es el vaso) ── */
+.hero .bolsa{grid-area:1/1;position:relative;z-index:2;width:min(26vw,45svh);height:auto;translate:20% -2%;rotate:4deg;filter:drop-shadow(0 34px 24px rgb(60 48 30/.34))}
+.hero .taza{grid-area:1/1;width:min(16.5vw,28svh);translate:-86% 46%}
+@media(max-width:820px),(max-aspect-ratio:1/1){.hero .bolsa{width:min(52vw,24rem)}.hero .taza{width:min(33vw,15rem)}}
+@media(min-width:821px) and (max-height:760px){.gotas{height:6.6rem}}
