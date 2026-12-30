@@ -262,7 +262,7 @@
       });
     }, { rootMargin: '120px' });
     vs.forEach(function (v) { io.observe(v); });
-    var rot = function () { bps.forEach(function (b) { b.hidden = false; b.textContent = parado ? 'Ver los videos' : 'Pausar los videos'; }); };
+    var rot = function () { bps.forEach(function (b) { b.hidden = false; b.textContent = (parado ? 'Ver ' : 'Pausar ') + (vs.length > 1 ? 'los videos' : 'el video'); }); };
     bps.forEach(function (b) { b.addEventListener('click', function () { parado = !parado; rot(); vis.forEach(function (v) { if (parado) v.pause(); else toca(v); }); }); });
     rot();
     var alt = $('.altura');
