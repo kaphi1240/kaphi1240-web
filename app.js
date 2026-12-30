@@ -13,21 +13,26 @@
   var URL_EV = 'https://jtjtrcfrarpnkezyactf.supabase.co/rest/v1/web_eventos';
   var KEY_EV = 'sb_publishable_06bZXj57wxg6ODaJ7-XPPA_aaG8yc2e';
   window.kaphiEventos = window.kaphiEventos || [];
-  document.addEventListener('click', function (e) {
-    var a = e.target.closest && e.target.closest('a[href*="wa.me/"]');
-    if (!a) return;
-    var origen = a.dataset.origen || 'otro';
-    window.kaphiEventos.push({ evento: 'whatsapp_click', origen: origen });
-    document.dispatchEvent(new CustomEvent('kaphi:whatsapp', { detail: { origen: origen } }));
+  /* Embudo: vista → cafe_sumado / test_terminado → pedido_armado → whatsapp_click. Sin cookies ni datos de la persona. */
+  function anota(evento, origen) {
+    window.kaphiEventos.push({ evento: evento, origen: origen });
     if (!/(^|\.)kaphi1240\.com$/.test(location.hostname)) return;
     try {
       fetch(URL_EV, {
         method: 'POST', keepalive: true,
         headers: { apikey: KEY_EV, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-        body: JSON.stringify({ evento: 'whatsapp_click', origen: origen, pagina: location.pathname.slice(0, 200) })
+        body: JSON.stringify({ evento: evento, origen: origen, pagina: location.pathname.slice(0, 200) })
       }).catch(function () {});
-      if (typeof window.va === 'function') window.va('event', { name: 'whatsapp_click', data: { origen: origen } });
-    } catch (err) { /* medir nunca frena el clic */ }
+    } catch (err) { /* medir nunca frena a la persona */ }
+  }
+  /* Una vista por página y por visita: la marca vive en la pestaña y se borra al cerrarla. */
+  try { var kv = 'kaphi-vista:' + location.pathname; if (!sessionStorage.getItem(kv)) { sessionStorage.setItem(kv, '1'); anota('vista', 'pagina'); } } catch (err) { /* sin almacenamiento no se cuenta la vista */ }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href*="wa.me/"]');
+    if (!a) return;
+    var origen = a.dataset.origen || 'otro';
+    document.dispatchEvent(new CustomEvent('kaphi:whatsapp', { detail: { origen: origen } }));
+    anota('whatsapp_click', origen);
   }, true);
 
   /* ── Altímetro ── */
@@ -80,6 +85,7 @@
     $('.res strong').textContent = 'Lo tuyo es el ' + k.n + '.'; $('.res p').textContent = k.d;
     var im = $('.res img'); im.src = foto(g); im.hidden = false; res.classList.remove('sale'); void res.offsetWidth; res.classList.add('sale');
     var b = $('.res .btn'); b.hidden = false; b.dataset.cafe = g; b.textContent = 'Sumar ' + k.n + ' a mi pedido';
+    if (test.dataset.medido !== g) { test.dataset.medido = g; anota('test_terminado', 'cafes:' + g); }
   });
 
   /* ── Pedido ── */
@@ -124,8 +130,10 @@
       var tot = Object.keys(cant).reduce(function (a, k) { return a + cant[k]; }, 0);
       if (barra) { var u = !cant.cajita ? 'bolsa' : cant.cajita === tot ? 'cajita' : 'paquete'; $('span', barra).textContent = tot + ' ' + u + (tot === 1 ? '' : 's'); barra.hidden = !tot || enPedido; }
       sumas.forEach(function (b) { var q = cant[b.dataset.suma]; b.textContent = q ? 'Sumar otra (' + q + ')' : 'Sumar al pedido'; });
+      /* Pedido armado: hay al menos un café y la persona tiene el mensaje a la vista. Una vez por carga. */
+      if (tot && enPedido && !ped.dataset.armado) { ped.dataset.armado = '1'; anota('pedido_armado', 'pedido'); }
     };
-    var suma = function (k, d) { cant[k] = Math.max(0, Math.min(99, cant[k] + d)); pinta(); };
+    var suma = function (k, d) { cant[k] = Math.max(0, Math.min(99, cant[k] + d)); if (d > 0) anota('cafe_sumado', 'cafes:' + k); pinta(); };
     ped.addEventListener('click', function (e) { var b = e.target.closest('button[data-d]'); if (b) suma(b.dataset.c, +b.dataset.d); });
     /* La bolsa vuela desde su foto hasta la barra del pedido. */
     var vuela = function (b) {
@@ -147,7 +155,7 @@
     var rb = $('.res .btn'); if (rb) rb.addEventListener('click', function () { if (!cant[rb.dataset.cafe]) suma(rb.dataset.cafe, 1); enviar.dataset.origen = 'cafes:test'; ir(); });
     /* Trío de prueba: una bolsa de 250 g de cada café. */
     var st = $('#suma-trio'); if (st) { st.hidden = false; st.addEventListener('click', function () {
-      bolsas.forEach(function (k) { if (!cant[k]) cant[k] = 1; });
+      bolsas.forEach(function (k) { if (!cant[k]) cant[k] = 1; }); anota('cafe_sumado', 'cafes:trio');
       $('input[name=tam][value="250 g"]', ped).checked = true; enviar.dataset.origen = 'cafes:trio'; pinta(); ir();
     }); }
     pinta();
