@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://kaphi1240.com/</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://kaphi1240.com/cafe-para-restaurantes</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://kaphi1240.com/cafe-de-yaracuy</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://kaphi1240.com/cafe-para-oficinas</loc><lastmod>2026-12-30</lastmod></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url><loc>https://kaphi1240.com/</loc><lastmod>2026-12-30</lastmod><image:image><image:loc>https://kaphi1240.com/img/finca-portada.webp</image:loc></image:image></url>
+  <url><loc>https://kaphi1240.com/cafe-clasico</loc><lastmod>2026-12-30</lastmod><image:image><image:loc>https://kaphi1240.com/img/bolsa-kaphi-blanca.webp</image:loc></image:image></url>
+  <url><loc>https://kaphi1240.com/cafe-natural</loc><lastmod>2026-12-30</lastmod><image:image><image:loc>https://kaphi1240.com/img/bolsa-kaphi-kraft.webp</image:loc></image:image></url>
+  <url><loc>https://kaphi1240.com/cafe-oscuro</loc><lastmod>2026-12-30</lastmod><image:image><image:loc>https://kaphi1240.com/img/bolsa-kaphi-blanca.webp</image:loc></image:image></url>
+  <url><loc>https://kaphi1240.com/cafe-lavado-o-natural</loc><lastmod>2026-12-30</lastmod><image:image><image:loc>https://kaphi1240.com/img/secado-grano-nirgua.webp</image:loc></image:image></url>
+  <url><loc>https://kaphi1240.com/regalar-cafe</loc><lastmod>2026-12-30</lastmod><image:image><image:loc>https://kaphi1240.com/img/caja-kaphi-clasico.webp</image:loc></image:image></url>
+  <url><loc>https://kaphi1240.com/cafe-de-yaracuy</loc><lastmod>2026-12-30</lastmod><image:image><image:loc>https://kaphi1240.com/img/finca-nubes-nirgua.webp</image:loc></image:image></url>
   <url><loc>https://kaphi1240.com/como-preparar-cafe</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://kaphi1240.com/cafe-para-restaurantes</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://kaphi1240.com/cafe-para-oficinas</loc><lastmod>2026-12-30</lastmod></url>
 </urlset>

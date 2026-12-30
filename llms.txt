@@ -28,7 +28,7 @@ KaPHi 1240 es una marca venezolana de café de especialidad que cultiva en la Fi
 - Greca: molienda fina, agua caliente hasta la válvula, café sin apretar y fuego bajo.
 - Prensa: molienda gruesa, unos 15 ml por gramo, 4 minutos de reposo.
 - [Guía de preparación, con tabla de gramos por taza y cronómetro](https://kaphi1240.com/como-preparar-cafe)
-- [Calculadora de café y agua](https://kaphi1240.com/#calculadora)
+- [Calculadora de café y agua](https://kaphi1240.com/como-preparar-cafe#calculadora)
 
 ## Contacto
 
@@ -39,3 +39,10 @@ KaPHi 1240 es una marca venezolana de café de especialidad que cultiva en la Fi
 - [WhatsApp](https://wa.me/584167031428)
 - [Catálogo en WhatsApp](https://wa.me/c/584167031428)
 - [Instagram](https://www.instagram.com/kaphi1240/)
+
+## Páginas de cada café
+- [KaPHi Clásico](https://kaphi1240.com/cafe-clasico): lavado, tueste medio; cítrico, caramelo, floral.
+- [KaPHi Natural](https://kaphi1240.com/cafe-natural): natural, tueste medio; frutos rojos, miel, chocolate.
+- [KaPHi Oscuro](https://kaphi1240.com/cafe-oscuro): natural, tueste oscuro; cacao, tabaco, cedro.
+- [¿Café lavado o natural?](https://kaphi1240.com/cafe-lavado-o-natural): la diferencia y cuál conviene.
+- [Regalar café](https://kaphi1240.com/regalar-cafe): la cajita de Clásico de 250 g y otras opciones.

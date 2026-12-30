@@ -1,6 +1,6 @@
 # kaphi1240.com
 Sitio estático (HTML, CSS y JS sin dependencias) en Vercel.
-- `index.html`, `cafe-para-restaurantes.html`, `404.html`: páginas.
+- `*.html`: páginas (las escribe un generador que vive fuera del repo; no se editan a mano).
 - `estilos.css`, `app.js`: estilos, herramientas (test, pedido, calculadora) y medición de clics a WhatsApp.
 - `img/`, `video/`, `fonts/`: material optimizado. `vercel.json`: URLs limpias, redirección de `www` y caché.
 
