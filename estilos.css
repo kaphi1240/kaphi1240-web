@@ -335,3 +335,13 @@ footer address{font-style:normal}footer a{display:inline-block;padding:.25rem 0}
 .ficha .bol img{height:clamp(14rem,20vw,18rem)}
 @media(min-width:821px){.trio{min-height:min(38rem,80svh)}.mil{min-height:clamp(34rem,50vw,46rem)}.resto .toma{min-height:min(70svh,36rem)}.mata img{aspect-ratio:4/5}}
 @media(min-width:821px){.mil{padding-block:clamp(2.5rem,4.5vw,3.8rem)}.mil .fotos{max-width:33rem;justify-self:end}.fin{padding-top:clamp(4rem,7vw,6rem)}}
+/* Medición de tamaños (30-dic): toques de 44 px en celular, renglones más sueltos en la tabla y la bolsa de portada siempre tocable */
+@media(max-width:820px){footer a{padding:.55rem 0}.gramos tbody th{line-height:1.25}}
+.carta h3 a{display:inline-block;padding-block:2px}
+.port .txt{pointer-events:none}.port .txt a{pointer-events:auto}
+/* Pulido tras la revisión de diseño (30-dic) */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(hover:none){.btn:hover{transform:none}.btn:active{transform:scale(.97)}.paso button:hover{background:none;color:inherit}.ops label:hover span{transform:none}}
+@media(min-width:700px) and (max-width:1000px){.ficha{flex:0 0 44%}}
+@media(max-width:820px){.mesa.vacia{--alto:5.5rem}.compara tbody th,.compara thead td:first-child{position:sticky;left:0;background:var(--blanco);z-index:1}}
+@media(min-width:821px){.faq>h2{position:sticky;top:7rem;align-self:start}}
